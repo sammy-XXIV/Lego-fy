@@ -395,25 +395,25 @@
 
 
 <script>
-const PROMPT = `LEGO minifigure, photorealistic plastic toy, clean LEGO-style face, bright orange spiky hair, classic yellow LEGO skin, solid colored torso, neutral standing pose, white background, soft studio lighting, sharp focus, high quality render`;
+// ✅ Points to your Cloudflare Worker — swap subdomain if needed
+const WORKER_URL = 'https://lego-fy.samsonsamuel531.workers.dev';
 
-const uploadZone = document.getElementById('uploadZone');
-const fileInput  = document.getElementById('fileInput');
-const previewImg = document.getElementById('previewImg');
-const clearBtn   = document.getElementById('clearBtn');
-const generateBtn= document.getElementById('generateBtn');
-const loadingOverlay = document.getElementById('loadingOverlay');
-const resultCard = document.getElementById('resultCard');
-const resultImg  = document.getElementById('resultImg');
-const downloadBtn= document.getElementById('downloadBtn');
-const errorBox   = document.getElementById('errorBox');
+const uploadZone    = document.getElementById('uploadZone');
+const fileInput     = document.getElementById('fileInput');
+const previewImg    = document.getElementById('previewImg');
+const clearBtn      = document.getElementById('clearBtn');
+const generateBtn   = document.getElementById('generateBtn');
+const loadingOverlay= document.getElementById('loadingOverlay');
+const loadingText   = document.querySelector('.loading-text');
+const resultCard    = document.getElementById('resultCard');
+const resultImg     = document.getElementById('resultImg');
+const downloadBtn   = document.getElementById('downloadBtn');
+const errorBox      = document.getElementById('errorBox');
 
 let currentFile = null;
+let resultDataUrl = null;
 
-uploadZone.addEventListener('click', (e) => {
-  if (e.target === clearBtn) return;
-  fileInput.click();
-});
+uploadZone.addEventListener('click', (e) => { if (e.target === clearBtn) return; fileInput.click(); });
 uploadZone.addEventListener('dragover', (e) => { e.preventDefault(); uploadZone.classList.add('dragging'); });
 uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('dragging'));
 uploadZone.addEventListener('drop', (e) => {
@@ -423,9 +423,9 @@ uploadZone.addEventListener('drop', (e) => {
 });
 fileInput.addEventListener('change', (e) => { if (e.target.files[0]) loadImage(e.target.files[0]); });
 clearBtn.addEventListener('click', (e) => {
-  e.stopPropagation(); currentFile = null;
-  previewImg.src = ''; uploadZone.classList.remove('has-image');
-  generateBtn.disabled = true; fileInput.value = ''; hideError();
+  e.stopPropagation(); currentFile = null; previewImg.src = '';
+  uploadZone.classList.remove('has-image'); generateBtn.disabled = true;
+  fileInput.value = ''; hideError();
 });
 
 function loadImage(file) {
@@ -442,43 +442,67 @@ function loadImage(file) {
 
 generateBtn.addEventListener('click', async () => {
   if (!currentFile) return;
+
   loadingOverlay.classList.add('active');
   generateBtn.disabled = true;
-  hideError();
   resultCard.classList.remove('visible');
-  resultImg.src = '';
+  resultDataUrl = null;
+  hideError();
+  loadingText.textContent = 'Building your LEGO figure...';
 
   try {
-    const encodedPrompt = encodeURIComponent(PROMPT);
-    const seed = Math.floor(Math.random() * 999999);
-    const imgUrl = `https://image.pollinations.ai/prompt/${encodedPrompt}?width=1024&height=1024&model=flux&nologo=true&seed=${seed}&enhance=true`;
+    // Convert image to base64
+    const base64 = await fileToBase64(currentFile);
 
-    await new Promise((resolve, reject) => {
-      // Generous 90s timeout — Pollinations can be slow
-      const timer = setTimeout(() => reject(new Error('timeout')), 90000);
-      resultImg.onload = () => { clearTimeout(timer); resolve(); };
-      resultImg.onerror = () => { clearTimeout(timer); reject(new Error('load error')); };
-      resultImg.src = imgUrl;
+    // Send to Cloudflare Worker (which holds the Gemini key)
+    const res = await fetch(WORKER_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        imageData: base64,
+        mimeType: currentFile.type
+      })
     });
 
+    const data = await res.json();
+
+    if (!res.ok || !data.success) {
+      throw new Error(data.error || 'Generation failed');
+    }
+
+    // Display result
+    resultDataUrl = `data:${data.mimeType};base64,${data.image}`;
+    resultImg.src = resultDataUrl;
     resultCard.classList.add('visible');
     resultCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 
-    downloadBtn.onclick = () => window.open(imgUrl, '_blank');
+    // Download
+    downloadBtn.onclick = () => {
+      const a = document.createElement('a');
+      a.href = resultDataUrl;
+      a.download = 'lego-figure.png';
+      a.click();
+    };
 
   } catch (err) {
-    showError(err.message === 'timeout'
-      ? 'Taking too long — please try again!'
-      : 'Generation failed. Please try again!');
+    showError(err.message || 'Something went wrong. Please try again!');
   } finally {
     loadingOverlay.classList.remove('active');
     generateBtn.disabled = false;
   }
 });
 
+function fileToBase64(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result.split(',')[1]);
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
 function showError(msg) { errorBox.textContent = msg; errorBox.classList.add('visible'); }
 function hideError() { errorBox.classList.remove('visible'); }
 </script>
 </body>
 </html>
-
