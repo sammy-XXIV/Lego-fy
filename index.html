@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LEGO·FY — Made by SAMMY</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --yellow: #FFD100;
+    --yellow-glow: rgba(255,209,0,0.35);
+    --red: #E3000B;
+    --blue: #006CB7;
+    --bg: #0a0a0f;
+    --glass: rgba(255,255,255,0.06);
+    --glass-border: rgba(255,255,255,0.12);
+    --text: #f0f0f0;
+    --muted: rgba(240,240,240,0.45);
+  }
+
+  * { margin:0; padding:0; box-sizing:border-box; }
+
+  body {
+    min-height: 100vh;
+    background: var(--bg);
+    font-family: 'DM Sans', sans-serif;
+    color: var(--text);
+    overflow-x: hidden;
+    position: relative;
+  }
+
+  /* Animated background blobs */
+  .bg-blob {
+    position: fixed;
+    border-radius: 50%;
+    filter: blur(90px);
+    opacity: 0.18;
+    animation: blobFloat 12s ease-in-out infinite;
+    pointer-events: none;
+    z-index: 0;
+  }
+  .blob1 { width:500px; height:500px; background:#FFD100; top:-120px; left:-100px; animation-delay:0s; }
+  .blob2 { width:400px; height:400px; background:#E3000B; bottom:-80px; right:-80px; animation-delay:-4s; }
+  .blob3 { width:300px; height:300px; background:#006CB7; top:40%; left:60%; animation-delay:-8s; }
+
+  @keyframes blobFloat {
+    0%,100% { transform: translate(0,0) scale(1); }
+    33% { transform: translate(30px,-40px) scale(1.08); }
+    66% { transform: translate(-20px,30px) scale(0.94); }
+  }
+
+  /* Noise overlay */
+  body::before {
+    content:'';
+    position:fixed; inset:0; z-index:1;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+    opacity: 0.03;
+    pointer-events: none;
+  }
+
+  /* Layout */
+  .container {
+    position: relative; z-index: 2;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 40px 20px 80px;
+    gap: 32px;
+  }
+
+  /* Header */
+  .header { text-align: center; animation: fadeUp 0.8s cubic-bezier(0.16,1,0.3,1) both; }
+  .header-badge {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: var(--glass);
+    border: 1px solid var(--glass-border);
+    backdrop-filter: blur(12px);
+    border-radius: 100px;
+    padding: 6px 16px;
+    font-size: 11px; letter-spacing: 2px; text-transform: uppercase;
+    color: var(--yellow);
+    margin-bottom: 16px;
+  }
+  .dot { width:6px; height:6px; border-radius:50%; background:var(--yellow); animation: pulse 2s ease-in-out infinite; }
+  @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.4;transform:scale(0.7)} }
+
+  h1 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(52px, 10vw, 100px);
+    line-height: 0.9;
+    letter-spacing: 2px;
+    background: linear-gradient(135deg, #FFD100 0%, #FF8C00 50%, #E3000B 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    background-clip: text;
+    filter: drop-shadow(0 0 40px rgba(255,209,0,0.2));
+  }
+  .subtitle { color: var(--muted); font-size: 14px; margin-top: 10px; font-weight: 300; letter-spacing: 0.5px; }
+
+  /* Glass card */
+  .card {
+    width: 100%;
+    max-width: 540px;
+    background: var(--glass);
+    border: 1px solid var(--glass-border);
+    backdrop-filter: blur(24px) saturate(180%);
+    -webkit-backdrop-filter: blur(24px) saturate(180%);
+    border-radius: 28px;
+    padding: 36px;
+    animation: fadeUp 0.8s cubic-bezier(0.16,1,0.3,1) 0.15s both;
+    position: relative;
+    overflow: hidden;
+  }
+  .card::before {
+    content:'';
+    position:absolute; top:0; left:0; right:0; height:1px;
+    background: linear-gradient(90deg, transparent, rgba(255,209,0,0.4), transparent);
+  }
+
+  /* Upload zone */
+  .upload-zone {
+    border: 2px dashed rgba(255,209,0,0.25);
+    border-radius: 18px;
+    padding: 40px 24px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.35s cubic-bezier(0.16,1,0.3,1);
+    position: relative;
+    background: rgba(255,209,0,0.02);
+  }
+  .upload-zone:hover {
+    border-color: rgba(255,209,0,0.6);
+    background: rgba(255,209,0,0.05);
+    transform: translateY(-2px);
+  }
+  .upload-zone.dragging {
+    border-color: var(--yellow);
+    background: rgba(255,209,0,0.08);
+    transform: scale(1.01);
+  }
+  .upload-zone.has-image { padding: 12px; }
+
+  .upload-icon {
+    width: 56px; height: 56px;
+    background: linear-gradient(135deg, rgba(255,209,0,0.15), rgba(255,140,0,0.1));
+    border: 1px solid rgba(255,209,0,0.2);
+    border-radius: 16px;
+    display: flex; align-items: center; justify-content: center;
+    margin: 0 auto 16px;
+    font-size: 24px;
+    transition: transform 0.35s cubic-bezier(0.16,1,0.3,1);
+  }
+  .upload-zone:hover .upload-icon { transform: scale(1.1) rotate(-5deg); }
+  .upload-zone.has-image .upload-icon { display:none; }
+
+  .upload-text { font-size: 15px; font-weight: 500; color: var(--text); margin-bottom: 6px; }
+  .upload-sub { font-size: 12px; color: var(--muted); }
+  .upload-zone.has-image .upload-text, .upload-zone.has-image .upload-sub { display:none; }
+
+  #fileInput { display:none; }
+
+  .preview-img {
+    display: none;
+    width: 100%; max-height: 260px;
+    object-fit: contain;
+    border-radius: 12px;
+  }
+  .has-image .preview-img { display: block; }
+
+  .clear-btn {
+    display: none;
+    position: absolute; top: 10px; right: 10px;
+    background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.15);
+    color: #fff; border-radius: 50%; width:28px; height:28px;
+    cursor: pointer; font-size: 14px; align-items: center; justify-content: center;
+    transition: background 0.2s;
+  }
+  .has-image .clear-btn { display: flex; }
+  .clear-btn:hover { background: rgba(227,0,11,0.6); }
+
+  /* Button */
+  .generate-btn {
+    width: 100%;
+    margin-top: 20px;
+    padding: 16px;
+    background: linear-gradient(135deg, #FFD100, #FF8C00);
+    border: none; border-radius: 14px;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 20px; letter-spacing: 2px;
+    color: #0a0a0f;
+    cursor: pointer;
+    position: relative; overflow: hidden;
+    transition: all 0.35s cubic-bezier(0.16,1,0.3,1);
+    box-shadow: 0 8px 32px rgba(255,209,0,0.2);
+  }
+  .generate-btn::before {
+    content:'';
+    position:absolute; inset:0;
+    background: linear-gradient(135deg, rgba(255,255,255,0.2), transparent);
+    opacity: 0; transition: opacity 0.3s;
+  }
+  .generate-btn:hover { transform: translateY(-2px); box-shadow: 0 12px 40px rgba(255,209,0,0.35); }
+  .generate-btn:hover::before { opacity: 1; }
+  .generate-btn:active { transform: translateY(0) scale(0.98); }
+  .generate-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+  /* Result card */
+  .result-card {
+    width: 100%;
+    max-width: 540px;
+    background: var(--glass);
+    border: 1px solid var(--glass-border);
+    backdrop-filter: blur(24px) saturate(180%);
+    -webkit-backdrop-filter: blur(24px) saturate(180%);
+    border-radius: 28px;
+    padding: 28px;
+    display: none;
+    animation: fadeUp 0.7s cubic-bezier(0.16,1,0.3,1) both;
+    position: relative;
+    overflow: hidden;
+  }
+  .result-card::before {
+    content:'';
+    position:absolute; top:0; left:0; right:0; height:1px;
+    background: linear-gradient(90deg, transparent, rgba(0,108,183,0.5), transparent);
+  }
+  .result-card.visible { display: block; }
+
+  .result-label {
+    font-size: 11px; letter-spacing: 2px; text-transform: uppercase;
+    color: var(--muted); margin-bottom: 14px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .result-label::after { content:''; flex:1; height:1px; background: var(--glass-border); }
+
+  .result-img {
+    width: 100%; border-radius: 16px;
+    display: block;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.4);
+    animation: imgReveal 0.8s cubic-bezier(0.16,1,0.3,1) both;
+  }
+  @keyframes imgReveal {
+    from { opacity:0; transform: scale(0.95); filter: blur(8px); }
+    to { opacity:1; transform: scale(1); filter: blur(0); }
+  }
+
+  .download-btn {
+    width: 100%; margin-top: 16px;
+    padding: 14px;
+    background: transparent;
+    border: 1px solid rgba(0,108,183,0.4);
+    border-radius: 12px;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 18px; letter-spacing: 2px;
+    color: #4db3ff;
+    cursor: pointer;
+    transition: all 0.3s cubic-bezier(0.16,1,0.3,1);
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+  }
+  .download-btn:hover {
+    background: rgba(0,108,183,0.15);
+    border-color: rgba(0,108,183,0.7);
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px rgba(0,108,183,0.2);
+  }
+  .download-btn:active { transform: translateY(0); }
+
+  /* Loading state */
+  .loading-overlay {
+    display: none; position: absolute; inset: 0;
+    background: rgba(10,10,15,0.7);
+    backdrop-filter: blur(8px);
+    border-radius: 28px;
+    align-items: center; justify-content: center;
+    flex-direction: column; gap: 16px;
+    z-index: 10;
+  }
+  .loading-overlay.active { display: flex; }
+
+  .lego-spinner {
+    display: flex; gap: 6px; align-items: center;
+  }
+  .lego-brick {
+    width: 18px; height: 18px;
+    border-radius: 4px;
+    animation: brickBounce 0.8s ease-in-out infinite;
+  }
+  .lego-brick:nth-child(1) { background:#FFD100; animation-delay:0s; }
+  .lego-brick:nth-child(2) { background:#E3000B; animation-delay:0.15s; }
+  .lego-brick:nth-child(3) { background:#006CB7; animation-delay:0.3s; }
+  .lego-brick:nth-child(4) { background:#FFD100; animation-delay:0.45s; }
+
+  @keyframes brickBounce {
+    0%,100% { transform: translateY(0) scale(1); }
+    50% { transform: translateY(-12px) scale(0.9); }
+  }
+
+  .loading-text { font-size: 13px; color: var(--muted); letter-spacing: 1px; }
+
+  /* Error */
+  .error-box {
+    display: none; margin-top: 14px;
+    background: rgba(227,0,11,0.1);
+    border: 1px solid rgba(227,0,11,0.25);
+    border-radius: 10px; padding: 12px 16px;
+    font-size: 13px; color: #ff6b6b;
+  }
+  .error-box.visible { display: block; }
+
+  /* Watermark */
+  .watermark {
+    position: fixed; bottom: 20px; right: 24px;
+    display: flex; align-items: center; gap: 6px;
+    z-index: 100; opacity: 0.7;
+    transition: opacity 0.3s;
+    text-decoration: none;
+  }
+  .watermark:hover { opacity: 1; }
+  .wm-label { font-size: 10px; letter-spacing: 1.5px; color: var(--muted); text-transform: uppercase; font-family:'DM Sans',sans-serif; }
+  .wm-name { font-family:'Bebas Neue',sans-serif; font-size:18px; letter-spacing:2px; color: var(--yellow); line-height:1; }
+
+  @keyframes fadeUp {
+    from { opacity:0; transform: translateY(24px); }
+    to { opacity:1; transform: translateY(0); }
+  }
+</style>
+</head>
+<body>
+
+<!-- Background blobs -->
+<div class="bg-blob blob1"></div>
+<div class="bg-blob blob2"></div>
+<div class="bg-blob blob3"></div>
+
+<div class="container">
+
+  <!-- Header -->
+  <div class="header">
+    <div class="header-badge">
+      <div class="dot"></div>
+      AI · Image Generator
+    </div>
+    <h1>LEGO·FY</h1>
+    <p class="subtitle">Transform your photo into a LEGO minifigure</p>
+  </div>
+
+  <!-- Upload Card -->
+  <div class="card">
+    <div class="loading-overlay" id="loadingOverlay">
+      <div class="lego-spinner">
+        <div class="lego-brick"></div>
+        <div class="lego-brick"></div>
+        <div class="lego-brick"></div>
+        <div class="lego-brick"></div>
+      </div>
+      <div class="loading-text">LEGO-FY-ing your photo...</div>
+    </div>
+
+    <div class="upload-zone" id="uploadZone">
+      <div class="upload-icon">🧱</div>
+      <div class="upload-text">Drop your photo here</div>
+      <div class="upload-sub">or click to browse · JPG, PNG, WEBP</div>
+      <img class="preview-img" id="previewImg" alt="Preview">
+      <button class="clear-btn" id="clearBtn" title="Remove image">✕</button>
+    </div>
+
+    <input type="file" id="fileInput" accept="image/jpeg,image/png,image/webp">
+
+    <div class="error-box" id="errorBox"></div>
+
+    <button class="generate-btn" id="generateBtn" disabled>
+      🧩 LEGO-FY ME
+    </button>
+  </div>
+
+  <!-- Result Card -->
+  <div class="result-card" id="resultCard">
+    <div class="result-label">Your LEGO Figure</div>
+    <img class="result-img" id="resultImg" alt="LEGO version">
+    <button class="download-btn" id="downloadBtn">
+      ↓ DOWNLOAD LEGO FIGURE
+    </button>
+  </div>
+
+</div>
+
+<!-- Watermark -->
+<div class="watermark">
+  <div>
+    <div class="wm-label">Made by</div>
+    <div class="wm-name">SAMMY</div>
+  </div>
+</div>
+
+
+<script>
+const PROMPT = `LEGO minifigure, photorealistic plastic toy, clean LEGO-style face, bright orange spiky hair, classic yellow LEGO skin, solid colored torso, neutral standing pose, white background, soft studio lighting, sharp focus, high quality render`;
+
+const uploadZone = document.getElementById('uploadZone');
+const fileInput  = document.getElementById('fileInput');
+const previewImg = document.getElementById('previewImg');
+const clearBtn   = document.getElementById('clearBtn');
+const generateBtn= document.getElementById('generateBtn');
+const loadingOverlay = document.getElementById('loadingOverlay');
+const resultCard = document.getElementById('resultCard');
+const resultImg  = document.getElementById('resultImg');
+const downloadBtn= document.getElementById('downloadBtn');
+const errorBox   = document.getElementById('errorBox');
+
+let currentFile = null;
+
+uploadZone.addEventListener('click', (e) => {
+  if (e.target === clearBtn) return;
+  fileInput.click();
+});
+uploadZone.addEventListener('dragover', (e) => { e.preventDefault(); uploadZone.classList.add('dragging'); });
+uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('dragging'));
+uploadZone.addEventListener('drop', (e) => {
+  e.preventDefault(); uploadZone.classList.remove('dragging');
+  const file = e.dataTransfer.files[0];
+  if (file && file.type.startsWith('image/')) loadImage(file);
+});
+fileInput.addEventListener('change', (e) => { if (e.target.files[0]) loadImage(e.target.files[0]); });
+clearBtn.addEventListener('click', (e) => {
+  e.stopPropagation(); currentFile = null;
+  previewImg.src = ''; uploadZone.classList.remove('has-image');
+  generateBtn.disabled = true; fileInput.value = ''; hideError();
+});
+
+function loadImage(file) {
+  currentFile = file;
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    previewImg.src = e.target.result;
+    uploadZone.classList.add('has-image');
+    generateBtn.disabled = false;
+    hideError();
+  };
+  reader.readAsDataURL(file);
+}
+
+generateBtn.addEventListener('click', async () => {
+  if (!currentFile) return;
+  loadingOverlay.classList.add('active');
+  generateBtn.disabled = true;
+  hideError();
+  resultCard.classList.remove('visible');
+  resultImg.src = '';
+
+  try {
+    const encodedPrompt = encodeURIComponent(PROMPT);
+    const seed = Math.floor(Math.random() * 999999);
+    const imgUrl = `https://image.pollinations.ai/prompt/${encodedPrompt}?width=1024&height=1024&model=flux&nologo=true&seed=${seed}&enhance=true`;
+
+    await new Promise((resolve, reject) => {
+      // Generous 90s timeout — Pollinations can be slow
+      const timer = setTimeout(() => reject(new Error('timeout')), 90000);
+      resultImg.onload = () => { clearTimeout(timer); resolve(); };
+      resultImg.onerror = () => { clearTimeout(timer); reject(new Error('load error')); };
+      resultImg.src = imgUrl;
+    });
+
+    resultCard.classList.add('visible');
+    resultCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
+    downloadBtn.onclick = () => window.open(imgUrl, '_blank');
+
+  } catch (err) {
+    showError(err.message === 'timeout'
+      ? 'Taking too long — please try again!'
+      : 'Generation failed. Please try again!');
+  } finally {
+    loadingOverlay.classList.remove('active');
+    generateBtn.disabled = false;
+  }
+});
+
+function showError(msg) { errorBox.textContent = msg; errorBox.classList.add('visible'); }
+function hideError() { errorBox.classList.remove('visible'); }
+</script>
+</body>
+</html>
+
